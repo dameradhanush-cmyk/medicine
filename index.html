@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medicine Finder</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins}
+
+/* THEME COLORS */
+:root{
+  --bg:#060b18;
+  --card:#0f1a3d;
+  --text:#ffffff;
+  --accent:#4dd0ff;
+}
+.light{
+  --bg:#f3f6ff;
+  --card:#ffffff;
+  --text:#000000;
+  --accent:#0077ff;
+}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  transition:.3s;
+}
+
+/* HEADER */
+header{
+  text-align:center;
+  padding:100px 20px 40px;
+}
+
+/* TITLE */
+h1{font-size:42px}
+
+/* DARK MODE BUTTON */
+#modeBtn{
+  margin-top:10px;
+  padding:8px 16px;
+  border-radius:20px;
+  border:none;
+  cursor:pointer;
+  background:var(--accent);
+  font-weight:700;
+}
+
+/* INPUTS */
+.inputs{margin-top:12px}
+
+input, select{
+  width:90%;
+  max-width:480px;
+  padding:10px;
+  border-radius:25px;
+  border:none;
+  text-align:center;
+  margin-top:8px;
+}
+
+/* GRID */
+.container{
+  padding:30px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:20px;
+}
+
+/* CARD */
+.card{
+  background:var(--card);
+  padding:16px;
+  border-radius:15px;
+  cursor:pointer;
+  transition:.3s;
+}
+.card:hover{
+  transform:translateY(-6px);
+  box-shadow:0 0 25px rgba(0,0,0,.5);
+}
+
+/* MODAL */
+.modal-bg{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  background:rgba(0,0,0,.75);
+  display:none;
+  justify-content:center;
+  align-items:center;
+}
+.modal{
+  background:var(--card);
+  width:85%;
+  max-width:520px;
+  padding:25px;
+  border-radius:18px;
+}
+.closeBtn{
+  float:right;
+  border:none;
+  background:red;
+  color:white;
+  padding:6px 10px;
+  border-radius:10px;
+}
+</style>
+</head>
+
+<body id="pageBody">
+
+<header>
+  <h1>💊 Medicine Finder</h1>
+
+  <button id="modeBtn">Light Mode</button>
+
+  <p>Search by name, category, or disease</p>
+
+  <div class="inputs">
+
+    <input id="searchName" placeholder="Search medicine name...">
+
+    <input id="searchDisease" placeholder="Search disease (fever, infection, allergy...)">
+
+    <select id="categoryFilter">
+      <option value="all">All Categories</option>
+      <option value="Painkiller">Painkiller</option>
+      <option value="Antibiotic">Antibiotic</option>
+      <option value="Antihistamine">Antihistamine</option>
+      <option value="Antipyretic">Antipyretic</option>
+      <option value="Other">Other</option>
+    </select>
+
+  </div>
+
+  <p style="font-size:12px;color:#ffd27f">
+    ⚠ Educational only — Not medical advice — Always consult a licensed doctor/pharmacist
+  </p>
+</header>
+
+<div class="container" id="medicineList"></div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <button class="closeBtn" onclick="closeModal()">X</button>
+    <h2 id="mName"></h2>
+    <p><b>Formula:</b> <span id="mFormula"></span></p>
+    <p><b>Category:</b> <span id="mCategory"></span></p>
+    <p><b>Used For:</b> <span id="mUse"></span></p>
+    <p><b>Diseases:</b> <span id="mDisease"></span></p>
+  </div>
+</div>
+
+<script>
+/* ================== EMBEDDED MEDICINE DATABASE ================== */
+let medicines = [
+  {
+    name:"Paracetamol",
+    formula:"C8H9NO2",
+    category:"Antipyretic",
+    use:"Relief of mild to moderate pain and fever.",
+    diseases:"fever, headache, cold, body pain"
+  },
+  {
+    name:"Amoxicillin",
+    formula:"C16H19N3O5S",
+    category:"Antibiotic",
+    use:"Treats certain bacterial infections (doctor prescription required).",
+    diseases:"ear infection, throat infection, sinus infection, pneumonia"
+  },
+  {
+    name:"Cetirizine",
+    formula:"C21H25ClN2O3",
+    category:"Antihistamine",
+    use:"Relieves allergy symptoms.",
+    diseases:"allergy, itching, sneezing, runny nose"
+  },
+  {
+    name:"Ibuprofen",
+    formula:"C13H18O2",
+    category:"Painkiller",
+    use:"Relief of pain, inflammation and fever.",
+    diseases:"toothache, muscle pain, fever, cramps"
+  }
+];
+
+/* ================== DISPLAY MEDICINES ================== */
+function display(list){
+  const box=document.getElementById("medicineList");
+  box.innerHTML="";
+  list.forEach(m=>{
+    box.innerHTML+=`
+      <div class="card" onclick="openModal('${m.name}','${m.formula}','${m.category}','${m.use}','${m.diseases}')">
+        <h3>${m.name}</h3>
+        <p>${m.category}</p>
+      </div>
+    `;
+  });
+}
+display(medicines);
+
+/* ================== FILTER SYSTEM ================== */
+function applyFilters(){
+  let name = searchName.value.toLowerCase();
+  let disease = searchDisease.value.toLowerCase();
+  let category = categoryFilter.value;
+
+  let filtered = medicines.filter(m=>{
+    let matchName = m.name.toLowerCase().includes(name);
+    let matchDisease = m.diseases.toLowerCase().includes(disease);
+    let matchCategory = (category==="all" || m.category===category);
+    return matchName && matchDisease && matchCategory;
+  });
+
+  display(filtered);
+}
+
+searchName.addEventListener("keyup",applyFilters);
+searchDisease.addEventListener("keyup",applyFilters);
+categoryFilter.addEventListener("change",applyFilters);
+
+/* ================== MODAL ================== */
+function openModal(n,f,c,u,d){
+  modalBg.style.display="flex";
+  mName.innerText=n;
+  mFormula.innerText=f;
+  mCategory.innerText=c;
+  mUse.innerText=u;
+  mDisease.innerText=d;
+}
+function closeModal(){ modalBg.style.display="none"; }
+
+/* ================== DARK / LIGHT MODE ================== */
+const body=document.getElementById("pageBody");
+const btn=document.getElementById("modeBtn");
+
+if(localStorage.getItem("mode")==="light"){
+  body.classList.add("light");
+  btn.innerText="Dark Mode";
+}
+
+btn.onclick=()=>{
+  body.classList.toggle("light");
+  if(body.classList.contains("light")){
+    btn.innerText="Dark Mode";
+    localStorage.setItem("mode","light");
+  }else{
+    btn.innerText="Light Mode";
+    localStorage.setItem("mode","dark");
+  }
+};
+</script>
+
+</body>
+</html>
